@@ -137,3 +137,12 @@ Desktop.ini
 *.dat
 *.orig
 *.exe
+*.efi
+*.pdb
+*.obj
+*.wim
+*.exe
+*.aml
+*.dat
+*.zip
+artifacts/
