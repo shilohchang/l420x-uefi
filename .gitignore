@@ -146,3 +146,5 @@ Desktop.ini
 *.dat
 *.zip
 artifacts/
+*.img
+*.bak[0-9]*
