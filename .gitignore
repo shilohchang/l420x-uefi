@@ -1,150 +1,40 @@
-# =========================
-# EDK2 upstream source
-# =========================
-/edk2/
+# EDK II checkout (or symlink) and all build output
+/edk2
+/artifacts/
+Build/
+Conf/
 
-# =========================
-# EDK2 build environment
-# =========================
-**/Build/
-**/Conf/
-**/BaseTools/Source/C/bin/
-**/BaseTools/Source/C/obj/
-**/BaseTools/Source/Python/**/__pycache__/
+# Generated from acpi/ by build.sh
+uefi/KirinAcpiLoader/EmbeddedTables.h
+*.aml
 
-# =========================
-# Compilers and linkers
-# =========================
-*.o
-*.obj
-*.a
-*.lib
-*.so
-*.dll
-*.exe
+# Binaries never go into this repository (including Microsoft files)
+*.efi
 *.pdb
-*.ilk
-*.idb
-*.pch
-*.d
-*.dep
-*.lst
-*.map
-*.debug
-*.elf
-*.axf
-*.fd
-*.fv
+*.obj
+*.exe
+*.dll
+*.lib
+*.wim
+*.img
+*.dat
 
-# =========================
-# Python
-# =========================
+# Python, editors, temporary files
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
-env/
-*.egg-info/
-
-# =========================
-# Build systems
-# =========================
-**/build/
-**/dist/
-**/out/
-**/output/
-**/target/
-**/cmake-build-*/
-CMakeFiles/
-CMakeCache.txt
-compile_commands.json
-.ninja_deps
-.ninja_log
-
-# =========================
-# Logs, temporary files
-# =========================
-*.log
-*.tmp
-*.temp
-*.swp
-*.swo
-*.bak
-*.old
-*~
-*.cache
-*.lock
-
-# =========================
-# Archives
-# =========================
-*.zip
-*.7z
-*.rar
-*.tar
-*.tar.gz
-*.tar.xz
-
-# =========================
-# Windows and editors
-# =========================
-*:Zone.Identifier
-Zone.Identifier
-Thumbs.db
-Desktop.ini
-.DS_Store
 .vscode/
 .idea/
+*.swp
+*~
+*.bak
+*.bak[0-9]*
+*.orig
+*.log
+*.tmp
+*:Zone.Identifier
+Thumbs.db
+.DS_Store
 
-# =========================
-# Local files and secrets
-# =========================
-.env
-.env.*
-!.env.example
-*.key
-*.pem
-*.pfx
-*.p12
-*.secret
-*.token
-
-# =========================
-# Diagnostic binaries
-# =========================
-# EFI/ACPI files are not ignored globally.
-# Review them before committing.
-
-# Build outputs: regenerate with scripts/, publish via GitHub Releases
-/edk2
-/artifacts/
-*.efi
-*.aml
-*.dat
-
-# Local UEFI startup scripts
+# Local boot scripts kept next to the repository
 /V*.nsh
 /EFI/
-
-# Build outputs: regenerate with scripts/, publish via GitHub Releases
-/edk2
-/artifacts/
-*.efi
-*.aml
-*.dat
-*.orig
-*.exe
-*.efi
-*.pdb
-*.obj
-*.wim
-*.exe
-*.aml
-*.dat
-*.zip
-artifacts/
-*.img
-*.bak[0-9]*

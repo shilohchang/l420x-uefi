@@ -7,8 +7,8 @@ this repository. Nothing in the stock firmware is changed.
 
 | Item | State |
 |---|---|
-| 12 CPU cores | works (full multi-core boot enabled via EL2 start-up patch in KirinEbsGuard3) |
-| Display | works (KirinGopPinA fixes the framebuffer) |
+| 12 CPU cores | works (full multi-core boot enabled via EL2 start-up patch in KirinEbsGuard) |
+| Display | works (KirinGopPin fixes the framebuffer) |
 | USB | works |
 | Fn row / Fn lock, battery | not yet (embedded controller) |
 | Wi-Fi, wired LAN, audio, camera, fingerprint | not yet |

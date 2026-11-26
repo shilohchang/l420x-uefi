@@ -1,2 +1,0 @@
-origin	https://github.com/tianocore/edk2.git (fetch)
-origin	https://github.com/tianocore/edk2.git (push)
