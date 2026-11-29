@@ -15,7 +15,7 @@
 #include <Library/BaseLib.h>
 #include "EmbeddedTables.h"
 
-#define TABLE_COUNT 4
+#define MAX_TABLE_SIZE 65536
 
 typedef struct {
   CONST CHAR16 *Name;
@@ -24,12 +24,14 @@ typedef struct {
   CONST CHAR8 *Signature;
 } TABLE_DESC;
 
-STATIC CONST TABLE_DESC mTables[TABLE_COUNT] = {
+STATIC CONST TABLE_DESC mTables[] = {
   {L"DSDT", kDsdt, sizeof(kDsdt), "DSDT"},
   {L"FADT", kFadt, sizeof(kFadt), "FACP"},
   {L"MADT", kMadt, sizeof(kMadt), "APIC"},
   {L"GTDT", kGtdt, sizeof(kGtdt), "GTDT"}
 };
+
+#define TABLE_COUNT (sizeof(mTables) / sizeof(mTables[0]))
 
 STATIC BOOLEAN
 ValidateTable (CONST TABLE_DESC *T)
@@ -38,7 +40,7 @@ ValidateTable (CONST TABLE_DESC *T)
   UINT8 Checksum = 0;
   UINTN Index;
 
-  if (T->Size < 36 || T->Size > 4096) {
+  if (T->Size < 36 || T->Size > MAX_TABLE_SIZE) {
     return FALSE;
   }
   if (CompareMem (T->Data, T->Signature, 4) != 0) {

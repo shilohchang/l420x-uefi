@@ -4,8 +4,9 @@
 Build/
 Conf/
 
-# Generated from acpi/ by build.sh
+# Generated from acpi/ and uefi/ by build.sh
 uefi/KirinAcpiLoader/EmbeddedTables.h
+uefi/KirinLauncher/EmbeddedPayload.h
 *.aml
 
 # Binaries never go into this repository (including Microsoft files)

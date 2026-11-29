@@ -54,6 +54,7 @@
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/MemoryAllocationLib.h>
+#include "../KirinBootUi.h"
 
 
 // Layout of the DXE core's private event record (EDK II, 64-bit). Only the
@@ -133,22 +134,26 @@ STATIC CONST UINT8  mGlyph[][7] = {
   { 0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10 },   // /
 };
 
-#define PANEL_X   48U
-#define PANEL_Y   48U
-#define PANEL_W   1100U
-#define PANEL_H   330U
-#define SCALE     3U                // one font pixel = 3x3 screen pixels
-#define CELL_W    (6U * SCALE)
-#define LINE_H    (10U * SCALE)
-#define COL_BG    0x00101820U
-#define COL_TEXT  0x00F0F0F0U
-#define COL_OK    0x0030D060U
-#define COL_WARN  0x00FFB020U
-#define COL_BAD   0x00FF4040U
-#define COL_DIM   0x00405060U
-#define BAR_STEPS 5U
+#define PANEL_X    KIRIN_PANEL_X
+#define PANEL_Y    KIRIN_PANEL_Y
+#define PANEL_W    KIRIN_PANEL_W
+#define PANEL_H    KIRIN_PANEL_H
+#define SCALE      KIRIN_UI_SCALE
+#define CELL_W     KIRIN_UI_CELL_W
+#define LINE_H     KIRIN_UI_LINE_H
+#define COL_BG     KIRIN_UI_COL_BG
+#define COL_BORDER KIRIN_UI_COL_BORDER
+#define COL_DIV    KIRIN_UI_COL_DIV
+#define COL_TEXT   KIRIN_UI_COL_TEXT
+#define COL_OK     KIRIN_UI_COL_OK
+#define COL_WARN   KIRIN_UI_COL_WARN
+#define COL_BAD    KIRIN_UI_COL_BAD
+#define COL_DIM    KIRIN_UI_COL_DIM
+#define BAR_STEPS  KIRIN_UI_TOTAL_STEPS
 
-STATIC BOOLEAN  mPanelDrawn;
+STATIC EFI_GUID             mKirinBootUiGuid = KIRIN_BOOT_UI_PROTOCOL_GUID;
+STATIC KIRIN_BOOT_UI_STATE  *mUiState        = NULL;
+STATIC BOOLEAN              mPanelDrawn;
 
 STATIC
 VOID
@@ -257,11 +262,24 @@ StatusLine (
   IN UINT32       Colour
   )
 {
-  UINT32  Y = PANEL_Y + 20 + (Row + 1) * LINE_H;
+  UINT32  Y = PANEL_Y + 56 + Row * LINE_H;
 
   FillRect (PANEL_X + 8, Y, PANEL_W - 16, LINE_H - 2, COL_BG);
   DrawText (PANEL_X + 20, Y + 3, What, COL_TEXT);
-  DrawText (PANEL_X + 20 + 30 * CELL_W, Y + 3, Result, Colour);
+  DrawText (PANEL_X + 20 + 27 * CELL_W, Y + 3, Result, Colour);
+}
+
+STATIC
+VOID
+FooterHint (
+  IN CONST CHAR8  *Hint,
+  IN UINT32       Colour
+  )
+{
+  UINT32  Y = PANEL_Y + 382;
+
+  FillRect (PANEL_X + 8, Y, PANEL_W - 16, LINE_H - 2, COL_BG);
+  DrawText (PANEL_X + 20, Y + 3, Hint, Colour);
 }
 
 STATIC
@@ -271,7 +289,7 @@ ProgressBar (
   IN UINT32  Colour
   )
 {
-  UINT32  X = PANEL_X + 20, Y = PANEL_Y + PANEL_H - 50, W = PANEL_W - 40, H = 26, I, Seg;
+  UINT32  X = PANEL_X + 20, Y = PANEL_Y + 422, W = PANEL_W - 40, H = 26, I, Seg;
 
   Seg = W / BAR_STEPS;
   for (I = 0; I < BAR_STEPS; I++) {
@@ -285,12 +303,39 @@ PanelInit (
   VOID
   )
 {
+  UINT32  I;
+
   if (mPanelDrawn || mFb == NULL || mW < PANEL_X + PANEL_W + 8 || mH < PANEL_Y + PANEL_H + 8) {
     return;
   }
+  FillRect (PANEL_X - 2, PANEL_Y - 2, PANEL_W + 4, PANEL_H + 4, COL_BORDER);
   FillRect (PANEL_X, PANEL_Y, PANEL_W, PANEL_H, COL_BG);
-  DrawText (PANEL_X + 20, PANEL_Y + 20, "L420X WINDOWS BOOT - HAND-OFF GUARD 3.2", COL_TEXT);
-  ProgressBar (0, COL_OK);
+  DrawText (PANEL_X + 20, PANEL_Y + 18, "L420X WINDOWS BOOTLOADER", COL_TEXT);
+  FillRect (PANEL_X + 16, PANEL_Y + 46, PANEL_W - 32, 2, COL_DIV);
+  FillRect (PANEL_X + 16, PANEL_Y + 368, PANEL_W - 32, 2, COL_DIV);
+
+  // Re-render all Stage-1 steps preserved by KirinLauncher so the unified
+  // window stays intact right alongside the Windows boot logo.
+  if (mUiState != NULL && mUiState->Version == KIRIN_UI_VERSION) {
+    for (I = 0; I < KIRIN_UI_STAGE1_STEPS; I++) {
+      if (mUiState->Rows[I].Used) {
+        StatusLine (I, mUiState->Rows[I].Label, mUiState->Rows[I].Result, mUiState->Rows[I].Colour);
+      }
+    }
+  } else {
+    StatusLine (0, "01 DISPLAY", "PINNED", COL_OK);
+    StatusLine (1, "02 ACPI SERVICE", "READY", COL_OK);
+    StatusLine (2, "03 ACPI TABLES", "PUBLISHED", COL_OK);
+    StatusLine (3, "04 EBS GUARD", "ARMED", COL_OK);
+    StatusLine (4, "05 WINDOWS BOOTMGR", "STARTED", COL_OK);
+  }
+  StatusLine (5, "06 EXIT BOOT SERVICES", "RUNNING...", COL_WARN);
+  StatusLine (6, "07 FIRMWARE HANDLERS", "PENDING", COL_DIM);
+  StatusLine (7, "08 CPU EL2 PATCH", "PENDING", COL_DIM);
+  StatusLine (8, "09 FIRMWARE EXIT", "PENDING", COL_DIM);
+  StatusLine (9, "10 INPUT BUS HAND-OFF", "PENDING", COL_DIM);
+  FooterHint ("COMPLETING FIRMWARE HAND-OFF...", COL_WARN);
+  ProgressBar (KIRIN_UI_STAGE1_STEPS, COL_OK);
   mPanelDrawn = TRUE;
 }
 
@@ -494,8 +539,8 @@ GuardExitBootServices (
   Txt[0] = 0;
   AppendStr (Txt, "ATTEMPT ");
   AppendNum (Txt, mCalls);
-  StatusLine (0, "1 EXIT BOOT SERVICES CALLED", Txt, COL_OK);
-  ProgressBar (1, COL_OK);
+  StatusLine (5, "06 EXIT BOOT SERVICES", Txt, COL_OK);
+  ProgressBar (6, COL_OK);
 
   Now = SweepEvents (TRUE, &Kept);
   mNeutralised += Now;
@@ -507,26 +552,26 @@ GuardExitBootServices (
   AppendStr (Txt, " DISABLED  ");
   AppendNum (Txt, mKeptTotal);
   AppendStr (Txt, " KEPT");
-  StatusLine (1, "2 FIRMWARE EXIT HANDLERS", Txt, mNeutralised != 0 ? COL_OK : COL_WARN);
-  ProgressBar (2, COL_OK);
+  StatusLine (6, "07 FIRMWARE HANDLERS", Txt, mNeutralised != 0 ? COL_OK : COL_WARN);
+  ProgressBar (7, COL_OK);
 
   mPatched += SweepEl2Routine (TRUE);
-  StatusLine (2, "3 CPU START-UP PATCH", mPatched != 0 ? "APPLIED" : "NOT FOUND", mPatched != 0 ? COL_OK : COL_BAD);
-  ProgressBar (3, mPatched != 0 ? COL_OK : COL_BAD);
+  StatusLine (7, "08 CPU EL2 PATCH", mPatched != 0 ? "APPLIED" : "NOT FOUND", mPatched != 0 ? COL_OK : COL_BAD);
+  ProgressBar (8, mPatched != 0 ? COL_OK : COL_BAD);
 
   Status = mOriginalExit (ImageHandle, MapKey);
   if (EFI_ERROR (Status)) {
     // Normal on a first attempt; the loader retries with a fresh map key.
-    StatusLine (3, "4 FIRMWARE EXIT", "REFUSED - LOADER WILL RETRY", COL_WARN);
+    StatusLine (8, "09 FIRMWARE EXIT", "RETRYING...", COL_WARN);
     return Status;
   }
-  StatusLine (3, "4 FIRMWARE EXIT", "OK", COL_OK);
-  ProgressBar (4, COL_OK);
+  StatusLine (8, "09 FIRMWARE EXIT", "OK", COL_OK);
+  ProgressBar (9, COL_OK);
 
   I2cOk = PrepareI2c ();
-  StatusLine (4, "5 KEYBOARD/TOUCHPAD BUS", I2cOk ? "CLOCKS AND PINS OK" : "READ-BACK MISMATCH", I2cOk ? COL_OK : COL_BAD);
-  ProgressBar (5, (I2cOk && mPatched != 0) ? COL_OK : COL_WARN);
-  StatusLine (5, "STARTING WINDOWS KERNEL", "", COL_TEXT);
+  StatusLine (9, "10 INPUT BUS HAND-OFF", I2cOk ? "CLOCKS AND PINS OK" : "READ-BACK MISMATCH", I2cOk ? COL_OK : COL_BAD);
+  ProgressBar (10, (I2cOk && mPatched != 0) ? COL_OK : COL_WARN);
+  FooterHint ("STARTING WINDOWS KERNEL", (I2cOk && mPatched != 0) ? COL_OK : COL_WARN);
   return Status;
 }
 
@@ -547,6 +592,10 @@ KirinEbsGuardEntry (
     Print (L"KirinEbsGuard: already installed in this boot.\n");
     return EFI_ALREADY_STARTED;
   }
+
+  // Pick up Stage-1 UI state from KirinLauncher if present so we can redraw
+  // the complete unified window after Windows draws its boot logo.
+  gBS->LocateProtocol (&mKirinBootUiGuid, NULL, (VOID **)&mUiState);
 
   if (!EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiGraphicsOutputProtocolGuid, NULL, &Count, &Handles))) {
     for (I = 0; I < Count; I++) {

@@ -1,39 +1,45 @@
 # L420X UEFI
 
-Boots Windows on the Huawei QingYun L420X (Kirin 9000C) from a USB stick.
-Nothing in the stock firmware is changed: a UEFI shell script loads a few EFI
-programs that add ACPI tables and fix the hand-off, then starts the Windows
-boot manager. Current state: [docs/STATUS.md](docs/STATUS.md).
+Boots Windows on the Huawei QingYun L420X (Kirin 9000C) from a USB stick or
+Windows EFI partition. Nothing in the stock firmware is changed: a single
+all-in-one `\EFI\BOOT\BOOTAA64.EFI` bundles all EFI drivers, ACPI tables, and a
+built-in UEFI Shell fallback (`ESC`), displays a persistent `L420X WINDOWS
+BOOTLOADER` status window, and launches Windows `bootmgfw.efi` directly.
+Current state: [docs/STATUS.md](docs/STATUS.md).
 
 ## Layout
 
 ```
-startup.nsh            USB boot script (UEFI shell)
-build.sh               builds everything for the USB stick
+build.sh               builds the all-in-one BOOTAA64.EFI
+startup.nsh            legacy UEFI shell boot script (kept for reference)
 acpi/
   dsdt.asl             DSDT: CPUs, USB
   tables.py            builds FADT/MADT/GTDT, embeds all tables for KirinAcpiLoader
 uefi/
-  Kirin.dsc            EDK II platform file for the modules below
+  Kirin.dsc            EDK II platform file for the core modules below
+  KirinLauncher.dsc    EDK II platform file for the all-in-one BOOTAA64.EFI
+  pack_payload.py      embeds built .efi modules + Shell into KirinLauncher
+  KirinLauncher/       all-in-one BOOTAA64.EFI with live status window & ESC shell
   KirinAcpiLoader/     installs the ACPI tables
   KirinGopPin/         pins the display to one BGR framebuffer
   KirinEbsGuard/       ExitBootServices hand-off: panel/USB stay alive,
                        secondary-CPU EL2 fix, I2C bus hand-off
-  KirinBoot/           starts \EFI\BOOT\pe.efi, status panel and boot log
+  KirinBoot/           legacy standalone chainloader (kept for reference)
 docs/STATUS.md         what works, partitions, findings
 ```
 
 ## Boot sequence
 
-`startup.nsh` runs, in this order:
+`\EFI\BOOT\BOOTAA64.EFI` (`KirinLauncher`) runs everything in one binary:
 
-| Step | File | What it does |
+| Step | Embedded module | What it does |
 |---|---|---|
-| 1 | `AcpiTableDxe.efi` | stock EDK II driver, provides the ACPI table protocol |
-| 2 | `KirinAcpiLoader.efi` | installs DSDT, FADT, MADT, GTDT |
-| 3 | `KirinGopPin.efi` | resident: one fixed BGRX framebuffer for Windows |
+| 1 | `KirinGopPin.efi` | resident: pins one fixed BGRX framebuffer, opens `L420X WINDOWS BOOTLOADER` window |
+| 2 | `AcpiTableDxe.efi` | stock EDK II driver: provides the ACPI table protocol |
+| 3 | `KirinAcpiLoader.efi` | installs DSDT, FADT, MADT, GTDT |
 | 4 | `KirinEbsGuard.efi` | resident: hooks ExitBootServices |
-| 5 | `KirinBoot.efi` | starts `\EFI\BOOT\pe.efi` (copy of `bootmgfw.efi`) |
+| 5 | `Shell.efi` (on `ESC`) | optional built-in UEFI Shell (press `ESC` during 1.5 s window or on error) |
+| 6 | Windows `bootmgfw.efi` | searches `\EFI\Microsoft\Boot\bootmgfw.efi` (with `\EFI\BOOT\bootmgfw.efi`, `\bootmgfw.efi`, `\EFI\BOOT\pe.efi` fallback) and starts it |
 
 ## Building (Linux / WSL)
 
@@ -54,16 +60,11 @@ bash build.sh
 Output, laid out like the USB stick:
 
 ```
-artifacts/usb/startup.nsh
-artifacts/usb/EFI/BOOT/tools/AcpiTableDxe.efi
-artifacts/usb/EFI/BOOT/tools/KirinAcpiLoader.efi
-artifacts/usb/EFI/BOOT/tools/KirinGopPin.efi
-artifacts/usb/EFI/BOOT/tools/KirinEbsGuard.efi
-artifacts/usb/EFI/BOOT/tools/KirinBoot.efi
+artifacts/usb/EFI/BOOT/BOOTAA64.EFI
 ```
 
-Copy it to the root of the USB stick. `\EFI\BOOT\pe.efi` (the Windows boot
-manager) and the Windows image are not part of this repository.
+Copy it to the root of the USB stick (replacing `\EFI\BOOT\BOOTAA64.EFI`).
+Windows `bootmgfw.efi` and the Windows image are not part of this repository.
 
 To change the ACPI tables, edit `acpi/dsdt.asl` (devices) or `acpi/tables.py`
 (CPUs, interrupt controller, timers) and run `build.sh` again.

@@ -26,7 +26,7 @@ VGIC_MAINTENANCE_GSIV = 25
 # (body offset, GSIV): secure EL1, non-secure EL1, virtual EL1, EL2 physical
 TIMERS = ((12, 29), (20, 30), (28, 27), (36, 26))
 TIMER_FLAGS = 2          # level triggered, active low
-MAX_TABLE_SIZE = 4096    # KirinAcpiLoader refuses larger tables
+MAX_TABLE_SIZE = 65536   # KirinAcpiLoader refuses larger tables
 
 
 def acpi_table(signature, revision, payload, oem_revision=1):
